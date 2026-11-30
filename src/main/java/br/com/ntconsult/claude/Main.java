@@ -17,6 +17,10 @@ import br.com.ntconsult.claude.labs.a05p.LoopNaMao;
 import br.com.ntconsult.claude.labs.a05p.Paralelas;
 import br.com.ntconsult.claude.labs.a05p.Quebrar;
 import br.com.ntconsult.claude.labs.a06p.Cliente;
+import br.com.ntconsult.claude.labs.a07p.Compactar;
+import br.com.ntconsult.claude.labs.a07p.Crescer;
+import br.com.ntconsult.claude.labs.a07p.Isolar;
+import br.com.ntconsult.claude.labs.a07p.Poda;
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
@@ -95,14 +99,27 @@ public class Main {
 //        passo("a05p - passo 4: aprovação humana antes de cancelar a nota");
 //        Aprovacao.executar();
 
-        // ===== Lab a06p — MCP, Skills e tools: quando usar o quê =====
-        // Passos 2 e 3 (plugar o servidor e a Skill no Claude Code) são feitos no terminal: veja o README.
-        passo("a06p - passo 1: o servidor MCP e o protocolo (sem modelo, sem chave)");
-        Cliente.executar();
+//        // ===== Lab a06p — MCP, Skills e tools: quando usar o quê =====
+//        // Passos 2 e 3 (plugar o servidor e a Skill no Claude Code) são feitos no terminal: veja o README.
+//        passo("a06p - passo 1: o servidor MCP e o protocolo (sem modelo, sem chave)");
+//        Cliente.executar();
+//
+//        passo("a06p - passo 1: quebrar de propósito (o servidor escreve no stdout)");
+//        Cliente.quebrar();
 
-        passo("a06p - passo 1: quebrar de propósito (o servidor escreve no stdout)");
-        Cliente.quebrar();
+        // ===== Lab a07p — Contexto é recurso escasso =====
+        // Todos os passos usam o Sonnet 5 (a compactação não existe no Haiku 4.5). Custos aproximados abaixo.
+//        passo("a07p - passo 1: a curva do contexto (~US$ 0,24)");
+//        Crescer.executar();
 
+//        passo("a07p - passo 2: podar o que já foi lido (~US$ 0,10 por modo; a07p.modo escolhe)");
+//        Poda.executar();
+
+//        passo("a07p - passo 3: compactar (o caro: ~US$ 0,50)");
+//        Compactar.executar();
+
+        passo("a07p - passo 4: isolar em subagentes (~US$ 0,32; a07p.pular-comparacao=true custa ~US$ 0,08)");
+        Isolar.executar();
     }
 
     private static void passo(String titulo) {

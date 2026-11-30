@@ -10,7 +10,8 @@ Tradução para Java dos labs do centro de estudos Anthropic (originais em TypeS
 | `a04p` | Prompt que funciona, saída confiável | traduzido |
 | `a05p` | Tool use por dentro | traduzido |
 | `a06p` | MCP, Skills e tools: quando usar o quê | traduzido |
-| `a07p` … `a12p` | | a traduzir |
+| `a07p` | Contexto é recurso escasso | traduzido |
+| `a08p` … `a12p` | | a traduzir |
 
 ## Estrutura
 
@@ -29,7 +30,8 @@ Um projeto Gradle simples (Groovy, `build.gradle`), com um único módulo e uma 
     │       ├── a03p/                  # Precos, TresModelos, Cache, Lote
     │       ├── a04p/                  # Triagem, TresPrompts, ForcarSchema, Defensivo
     │       ├── a05p/                  # Faturei, Loop, LoopNaMao, Paralelas, Quebrar, Aprovacao
-    │       └── a06p/                  # Faturei, Servidor (MCP), Cliente
+    │       ├── a06p/                  # Faturei, Servidor (MCP), Cliente
+    │       └── a07p/                  # Faturei, Loop, Crescer, Poda, Compactar, Isolar
     └── resources
         ├── config.properties          # SUA chave e as opções dos labs
         └── labs/                      # arquivos de apoio de cada lab
@@ -77,6 +79,14 @@ Cada passo faz chamadas reais e cobradas na API (exceto `count_tokens`, que é g
 | `a05p.quebra` | a05p | modo do passo 3 (`generico`, `instrutivo`, `texto-antes`, `faltou-um`, `cortada`); em branco roda todos |
 | `a05p.teto` | a05p | teto curto do modo `cortada` (padrão 3) |
 | `a05p.aprovar` | a05p | `s` ou `n` responde o passo 4 sem perguntar; em branco pergunta no console |
+| `a07p.modelo` | a07p | modelo dos quatro passos (padrão `claude-sonnet-5`; a compactação não existe no Haiku 4.5) |
+| `a07p.notas` | a07p | notas conciliadas nos passos 1, 2 e 4 (padrão 8, máximo 20) |
+| `a07p.tamanho` | a07p | itens de cada evento da SEFAZ nos passos 1, 2 e 4 (padrão 12) |
+| `a07p.modo` | a07p | passo 2: `nu`, `padrao`, `agressivo` (padrão) ou `protegido` |
+| `a07p.compactar-notas` / `a07p.compactar-tamanho` | a07p | passo 3: notas e tamanho do evento (padrão 9 e 90) |
+| `a07p.gatilho` | a07p | passo 3: gatilho da compactação em tokens (padrão 50000, o mínimo) |
+| `a07p.instrucoes` / `a07p.pausar` | a07p | passo 3: `true` dá prompt próprio ao resumo / para logo depois dele |
+| `a07p.pular-comparacao` | a07p | passo 4: `true` roda só a parte isolada (mais barato) |
 
 ## Labs
 
@@ -204,6 +214,27 @@ Pontos de atenção:
 - O SDK MCP loga o handshake e o erro do passo "quebrar". Está desligado em `src/main/resources/simplelogger.properties` (troque `off` por `info` para ver).
 - O `rejeicoes.md` existe em dois lugares: `resources/labs/a06p/` (o servidor serve como resource) e dentro da Skill. Mantenha os dois iguais.
 
+### a07p — Contexto é recurso escasso
+O conciliador noturno do Faturei: pega as notas rejeitadas, busca na SEFAZ o evento de cada uma (um XML longo, lido uma vez e nunca mais) e diz o que fazer. O objetivo é **ver a curva do contexto subir e achatá-la de três jeitos**, medindo antes e depois. Os quatro passos usam o Sonnet 5, por causa da compactação.
+
+Tudo passa por `client.beta().messages()` (o `context_management` ainda é beta). O `Loop` é o da a05p com três acréscimos: mede o contexto volta a volta, aceita `context_management` e tem teto de voltas.
+
+| Passo | Classe | O que faz | Custo aprox. |
+|---|---|---|---|
+| 1 | `Crescer.executar()` | `count_tokens` de um evento (grátis) e a conciliação, imprimindo o contexto a cada volta | US$ 0,24 |
+| 2 | `Poda.executar()` | `clear_tool_uses_20250919`: a API apaga os `tool_result` já lidos. `a07p.modo` troca o modo | US$ 0,10 por modo |
+| 3 | `Compactar.executar()` | `compact_20260112`: a API resume a conversa quando passa do gatilho | US$ 0,50 |
+| 4 | `Isolar.executar()` | um subagente por nota (conversa separada) e a comparação com um agente só | US$ 0,32 (US$ 0,08 sem a comparação) |
+
+Pontos de atenção:
+- A coluna "entrada" é o prompt inteiro da volta: `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`. Com cache ligado, o `input_tokens` sozinho é só o que veio depois do último breakpoint.
+- O contexto da última volta é um instantâneo; o que entra na fatura é a soma de todas as voltas, porque cada uma reenvia o histórico inteiro.
+- Poda e compactação acontecem no servidor: a lista de mensagens **do seu lado continua inteira**. Toda poda invalida o prefixo em cache (por isso o `clear_at_least`). Com cache ligado, não podar pode custar menos: a poda compra janela, não desconto.
+- Para o cache existir, o `Loop` põe dois breakpoints: no fim do `system` e um móvel no último `tool_result` de cada volta. O móvel é refeito a cada pedido (o `BetaMessageParam` é imutável, então os resultados da volta anterior voltam sem a marca).
+- Compactação: o bloco `compaction` volta na resposta da volta que compactou e **precisa ser devolvido** no histórico (o `toParam()` já o inclui). O resumo é uma iteração à parte em `usage.iterations`: o `input_tokens` do topo não a conta.
+- Isolar compra foco, não desconto: o contexto do principal cai muito, a entrada total cai bem menos e pode até subir.
+- Os números mudam de execução para execução; compare a ordem de grandeza (referência do original: passo 1 chega a ~22 mil tokens na 8ª nota, e o passo 3 despenca de ~38 mil para ~2 mil ao compactar).
+
 ## Próximos labs
 
-Crie o pacote `labs/a07p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a07p/`, as opções novas no `config.properties` (prefixo `a07p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
+Crie o pacote `labs/a08p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a08p/`, as opções novas no `config.properties` (prefixo `a08p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
