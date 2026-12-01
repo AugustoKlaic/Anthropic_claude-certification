@@ -21,6 +21,11 @@ import br.com.ntconsult.claude.labs.a07p.Compactar;
 import br.com.ntconsult.claude.labs.a07p.Crescer;
 import br.com.ntconsult.claude.labs.a07p.Isolar;
 import br.com.ntconsult.claude.labs.a07p.Poda;
+import br.com.ntconsult.claude.labs.a08p.Agente;
+import br.com.ntconsult.claude.labs.a08p.Comparar;
+import br.com.ntconsult.claude.labs.a08p.Padroes;
+import br.com.ntconsult.claude.labs.a08p.Workflow;
+
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.PrintStream;
@@ -120,6 +125,23 @@ public class Main {
 
         passo("a07p - passo 4: isolar em subagentes (~US$ 0,32; a07p.pular-comparacao=true custa ~US$ 0,08)");
         Isolar.executar();
+
+        // ===== Lab a08p — Workflow ou agente: a mesma fila das duas formas =====
+        // Tudo roda no Haiku 4.5 (a08p.modelo troca). Custo de tudo: uns US$ 0,30; só o passo 4 é ~US$ 0,15.
+        passo("a08p - passo 1: o workflow (~US$ 0,015)");
+        Workflow.executar();
+
+        passo("a08p - passo 2: o agente (~US$ 0,035)");
+        Agente.executar();
+
+        passo("a08p - passo 3a: secionar, responder e checar ao mesmo tempo (centavos)");
+        Padroes.paralelo();
+
+        passo("a08p - passo 3b: avaliador-otimizador (centavos)");
+        Padroes.avaliador();
+
+        passo("a08p - passo 4: os dois lado a lado, 3 rodadas de cada (~US$ 0,15)");
+        Comparar.executar();
     }
 
     private static void passo(String titulo) {

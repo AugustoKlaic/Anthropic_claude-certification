@@ -11,7 +11,8 @@ Tradução para Java dos labs do centro de estudos Anthropic (originais em TypeS
 | `a05p` | Tool use por dentro | traduzido |
 | `a06p` | MCP, Skills e tools: quando usar o quê | traduzido |
 | `a07p` | Contexto é recurso escasso | traduzido |
-| `a08p` … `a12p` | | a traduzir |
+| `a08p` | Workflow ou agente: a mesma fila das duas formas | traduzido |
+| `a09p` … `a12p` | | a traduzir |
 
 ## Estrutura
 
@@ -31,7 +32,8 @@ Um projeto Gradle simples (Groovy, `build.gradle`), com um único módulo e uma 
     │       ├── a04p/                  # Triagem, TresPrompts, ForcarSchema, Defensivo
     │       ├── a05p/                  # Faturei, Loop, LoopNaMao, Paralelas, Quebrar, Aprovacao
     │       ├── a06p/                  # Faturei, Servidor (MCP), Cliente
-    │       └── a07p/                  # Faturei, Loop, Crescer, Poda, Compactar, Isolar
+    │       ├── a07p/                  # Faturei, Loop, Crescer, Poda, Compactar, Isolar
+    │       └── a08p/                  # Triagem, Faturei, Medir, Workflow, Agente, Padroes, Comparar
     └── resources
         ├── config.properties          # SUA chave e as opções dos labs
         └── labs/                      # arquivos de apoio de cada lab
@@ -87,6 +89,9 @@ Cada passo faz chamadas reais e cobradas na API (exceto `count_tokens`, que é g
 | `a07p.gatilho` | a07p | passo 3: gatilho da compactação em tokens (padrão 50000, o mínimo) |
 | `a07p.instrucoes` / `a07p.pausar` | a07p | passo 3: `true` dá prompt próprio ao resumo / para logo depois dele |
 | `a07p.pular-comparacao` | a07p | passo 4: `true` roda só a parte isolada (mais barato) |
+| `a08p.modelo` | a08p | modelo dos quatro passos (padrão `claude-haiku-4-5-20251001`; `claude-sonnet-5` e `claude-opus-5` estão na tabela de preço, outro modelo faz o custo sair `NaN`) |
+| `a08p.teto` | a08p | passo 2: teto de voltas do agente por ticket (padrão 6) |
+| `a08p.repetir` | a08p | passo 4: rodadas de cada arquitetura (padrão 3) |
 
 ## Labs
 
@@ -235,6 +240,25 @@ Pontos de atenção:
 - Isolar compra foco, não desconto: o contexto do principal cai muito, a entrada total cai bem menos e pode até subir.
 - Os números mudam de execução para execução; compare a ordem de grandeza (referência do original: passo 1 chega a ~22 mil tokens na 8ª nota, e o passo 3 despenca de ~38 mil para ~2 mil ao compactar).
 
+### a08p — Workflow ou agente: a mesma fila das duas formas
+A fila de tickets do Faturei (os mesmos 10 da a04p, rotulados à mão) resolvida como **workflow** e como **agente**. No fim, quatro números para cada uma: acerto, custo, tempo e, o que decide a discussão, **quantas chamadas de API**. Tudo roda no Haiku 4.5 de propósito: num modelo pequeno a diferença entre as arquiteturas aparece.
+
+| Passo | Classe | O que faz | Custo aprox. |
+|---|---|---|---|
+| 1 | `Workflow.executar()` | classificar (`output_config.format`) → gate (`Triagem.ler`, é código) → rotear por categoria (uma tabela) → responder. 2 chamadas por ticket, sempre | US$ 0,015 |
+| 2 | `Agente.executar()` | as três tools na mesa e nenhuma ordem: o modelo decide o que chamar e quando parar, com teto de voltas | US$ 0,035 |
+| 3 | `Padroes.paralelo()` / `Padroes.avaliador()` | secionar (responder e checar o `t08` ao mesmo tempo) e avaliador-otimizador (o `t09`, até nota 4 ou três rodadas) | centavos |
+| 4 | `Comparar.executar()` | os passos 1 e 2 repetidos (`a08p.repetir`) e a tabela final | US$ 0,15 |
+
+Pontos de atenção:
+- O `zod` do original virou `Triagem.ler`, escrito à mão com Jackson. Como no zod, não normaliza maiúscula: `Bug` falha no gate.
+- O agente devolve o JSON no meio de texto livre e o recorte é do lab (saída estruturada e tools combinam; ficou de fora para ver o que o texto livre custa). Por isso o `t08` e o `t09` podem sair como "respondeu em prosa, sem JSON": o agente perguntou em vez de triar.
+- Contar chamadas não basta: cada chamada do agente leva as três definições de tool e os `tool_result`, então o que se orça é a **entrada**. Na referência do original, o agente custou 2,4× mais com menos chamadas (18 contra 20).
+- O passo 3a precisa de duas chamadas realmente simultâneas: `Medida.somar` é `synchronized` e o pool é de threads virtuais (o `ForkJoinPool` comum pode ter uma thread só e voltar a ser série sem avisar).
+- O `max_tokens` é 2000 em toda chamada (o original usa de 200 a 800): no Sonnet 5 e no Opus 5 o thinking conta dentro do teto. No Haiku não muda nada.
+- Nada disso é determinístico: o número de voltas do agente muda de rodada para rodada, e essa é a tese da aula. Referência do original (Haiku 4.5): workflow 5/10 com 20 chamadas, agente 6–7/10 com 18–19.
+- Os preços estão em `Medir.TABELA` (Haiku 4.5, Sonnet 5, Opus 5). Confira antes de rodar: a coluna de custo sai dali.
+
 ## Próximos labs
 
-Crie o pacote `labs/a08p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a08p/`, as opções novas no `config.properties` (prefixo `a08p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
+Crie o pacote `labs/a09p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a09p/`, as opções novas no `config.properties` (prefixo `a09p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
