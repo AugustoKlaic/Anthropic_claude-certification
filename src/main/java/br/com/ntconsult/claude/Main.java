@@ -49,138 +49,141 @@ public class Main {
         System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
         System.setErr(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
 
-//        // ===== Lab a01p — Como o Claude responde =====
-//        passo("a01p - passo 1: contar tokens (gratuito)");
-//        ContarTokens.executar();
-//
-//        passo("a01p - passo 2: a mesma chamada cinco vezes");
-//        CincoVezes.executar();
-//
-//        passo("a01p - passo 3: thinking e effort");
-//        Thinking.executar();
-//
-//        // ===== Lab a02p — Anatomia de uma requisição =====
-//        passo("a02p - passo 1a: a chamada crua (sem SDK)");
-//        ChamadaCrua.executar();
-//
-//        passo("a02p - passo 1b: os eventos do streaming (sem SDK)");
-//        ChamadaCrua.executarStream();
-//
-//        passo("a02p - passo 2: o mesmo pedido pelo SDK");
-//        ViaSdk.executar();
-//
-//        passo("a02p - passo 3: conversa de três turnos montada à mão");
-//        MultiTurno.executar();
-//
-//        // ===== Lab a03p — Escolher o modelo e pagar a conta =====
-//        passo("a03p - passo 3a: criar o lote (Batch API)");
-//        Lote.criar();
-//        passo("a03p - passo 3b: buscar os resultados do lote");
-//        Lote.buscar();
-//
-//        passo("a03p - passo 1: o mesmo prompt nos três modelos");
-//        TresModelos.executar();
-//
-//        passo("a03p - passo 2: prompt caching");
-//        Cache.executar();
-//
-//        //===== Lab a04p — Prompt que funciona, saída confiável =====
-//        passo("a04p - passo 1: três prompts, dez tickets (30 chamadas)");
-//        TresPrompts.executar();
-//
-//        passo("a04p - passo 2: forçar o schema");
-//        ForcarSchema.executar();
-//
-//        passo("a04p - passo 3a: parse defensivo, simulado (sem API)");
-//        Defensivo.simular();
-//
-//        passo("a04p - passo 3b: parse defensivo, resposta cortada de verdade");
-//        Defensivo.executar();
-//
-//        //===== Lab a05p — Tool use por dentro =====
-//        passo("a05p - passo 1: o loop na mão (duas tools em sequência)");
-//        LoopNaMao.executar();
-//
-//        passo("a05p - passo 2: chamadas paralelas");
-//        Paralelas.executar();
-//
-//        passo("a05p - passo 3: quebrar de propósito (a05p.quebra escolhe o modo; em branco roda todos)");
-//        Quebrar.executar();
-//
-//        passo("a05p - passo 4: aprovação humana antes de cancelar a nota");
-//        Aprovacao.executar();
-//
-//        // ===== Lab a06p — MCP, Skills e tools: quando usar o quê =====
-//        // Passos 2 e 3 (plugar o servidor e a Skill no Claude Code) são feitos no terminal: veja o README.
-//        passo("a06p - passo 1: o servidor MCP e o protocolo (sem modelo, sem chave)");
-//        Cliente.executar();
-//
-//        passo("a06p - passo 1: quebrar de propósito (o servidor escreve no stdout)");
-//        Cliente.quebrar();
-//
-//        // ===== Lab a07p — Contexto é recurso escasso =====
-//        // Todos os passos usam o Sonnet 5 (a compactação não existe no Haiku 4.5). Custos aproximados abaixo.
-//        passo("a07p - passo 1: a curva do contexto (~US$ 0,24)");
-//        Crescer.executar();
-//
-//        passo("a07p - passo 2: podar o que já foi lido (~US$ 0,10 por modo; a07p.modo escolhe)");
-//        Poda.executar();
-//
-//        passo("a07p - passo 3: compactar (o caro: ~US$ 0,50)");
-//        Compactar.executar();
-//
-//        passo("a07p - passo 4: isolar em subagentes (~US$ 0,32; a07p.pular-comparacao=true custa ~US$ 0,08)");
-//        Isolar.executar();
-//
-//        // ===== Lab a08p — Workflow ou agente: a mesma fila das duas formas =====
-//        // Tudo roda no Haiku 4.5 (a08p.modelo troca). Custo de tudo: uns US$ 0,30; só o passo 4 é ~US$ 0,15.
-//        passo("a08p - passo 1: o workflow (~US$ 0,015)");
-//        Workflow.executar();
-//
-//        passo("a08p - passo 2: o agente (~US$ 0,035)");
-//        Agente.executar();
-//
-//        passo("a08p - passo 3a: secionar, responder e checar ao mesmo tempo (centavos)");
-//        Padroes.paralelo();
-//
-//        passo("a08p - passo 3b: avaliador-otimizador (centavos)");
-//        Padroes.avaliador();
-//
-//        passo("a08p - passo 4: os dois lado a lado, 3 rodadas de cada (~US$ 0,15)");
-//        Comparar.executar();
-//
-//        // ===== Lab a09p — O mesmo agente, agora com o Agent SDK =====
-//        // Precisa do `claude` (Claude Code CLI) no PATH: o SDK o abre como subprocesso. Sonnet 5 por padrão
-//        // (a09p.modelo troca); cada passo custa alguns centavos.
-//        passo("a09p - passo 1: o agente sem loop (~US$ 0,03)");
-//        Sdk.executar();
-//
-//        passo("a09p - passo 2: o agente é o objeto de opções (a09p.system, a09p.teto... mudam uma coisa por vez)");
-//        Opcoes.executar();
-//
-//        passo("a09p - passo 3: o hook no lugar do if (a09p.limite=5000 deixa o cancelamento passar)");
-//        Hooks.executar();
-//
-//        passo("a09p - passo 4: sessão retomada com resume");
-//        br.com.ntconsult.claude.labs.a09p.Sessao.executar();
+        // ===== Lab a01p — Como o Claude responde =====
+        passo("a01p - passo 1: contar tokens (gratuito)");
+        ContarTokens.executar();
+
+        passo("a01p - passo 2: a mesma chamada cinco vezes");
+        CincoVezes.executar();
+
+        passo("a01p - passo 3: thinking e effort");
+        Thinking.executar();
+
+        // ===== Lab a02p — Anatomia de uma requisição =====
+        passo("a02p - passo 1a: a chamada crua (sem SDK)");
+        ChamadaCrua.executar();
+
+        passo("a02p - passo 1b: os eventos do streaming (sem SDK)");
+        ChamadaCrua.executarStream();
+
+        passo("a02p - passo 2: o mesmo pedido pelo SDK");
+        ViaSdk.executar();
+
+        passo("a02p - passo 3: conversa de três turnos montada à mão");
+        MultiTurno.executar();
+
+        // ===== Lab a03p — Escolher o modelo e pagar a conta =====
+        passo("a03p - passo 3a: criar o lote (Batch API)");
+        Lote.criar();
+        passo("a03p - passo 3b: buscar os resultados do lote");
+        Lote.buscar();
+
+        passo("a03p - passo 1: o mesmo prompt nos três modelos");
+        TresModelos.executar();
+
+        passo("a03p - passo 2: prompt caching");
+        Cache.executar();
+
+        //===== Lab a04p — Prompt que funciona, saída confiável =====
+        passo("a04p - passo 1: três prompts, dez tickets (30 chamadas)");
+        TresPrompts.executar();
+
+        passo("a04p - passo 2: forçar o schema");
+        ForcarSchema.executar();
+
+        passo("a04p - passo 3a: parse defensivo, simulado (sem API)");
+        Defensivo.simular();
+
+        passo("a04p - passo 3b: parse defensivo, resposta cortada de verdade");
+        Defensivo.executar();
+
+        //===== Lab a05p — Tool use por dentro =====
+        passo("a05p - passo 1: o loop na mão (duas tools em sequência)");
+        LoopNaMao.executar();
+
+        passo("a05p - passo 2: chamadas paralelas");
+        Paralelas.executar();
+
+        passo("a05p - passo 3: quebrar de propósito (a05p.quebra escolhe o modo; em branco roda todos)");
+        Quebrar.executar();
+
+        passo("a05p - passo 4: aprovação humana antes de cancelar a nota");
+        Aprovacao.executar();
+
+        // ===== Lab a06p — MCP, Skills e tools: quando usar o quê =====
+        // Passos 2 e 3 (plugar o servidor e a Skill no Claude Code) são feitos no terminal: veja o README.
+        passo("a06p - passo 1: o servidor MCP e o protocolo (sem modelo, sem chave)");
+        Cliente.executar();
+
+        passo("a06p - passo 1: quebrar de propósito (o servidor escreve no stdout)");
+        Cliente.quebrar();
+
+        // ===== Lab a07p — Contexto é recurso escasso =====
+        // Todos os passos usam o Sonnet 5 (a compactação não existe no Haiku 4.5). Custos aproximados abaixo.
+        passo("a07p - passo 1: a curva do contexto (~US$ 0,24)");
+        Crescer.executar();
+
+        passo("a07p - passo 2: podar o que já foi lido (~US$ 0,10 por modo; a07p.modo escolhe)");
+        Poda.executar();
+
+        passo("a07p - passo 3: compactar (o caro: ~US$ 0,50)");
+        Compactar.executar();
+
+        passo("a07p - passo 4: isolar em subagentes (~US$ 0,32; a07p.pular-comparacao=true custa ~US$ 0,08)");
+        Isolar.executar();
+
+        // ===== Lab a08p — Workflow ou agente: a mesma fila das duas formas =====
+        // Tudo roda no Haiku 4.5 (a08p.modelo troca). Custo de tudo: uns US$ 0,30; só o passo 4 é ~US$ 0,15.
+        passo("a08p - passo 1: o workflow (~US$ 0,015)");
+        Workflow.executar();
+
+        passo("a08p - passo 2: o agente (~US$ 0,035)");
+        Agente.executar();
+
+        passo("a08p - passo 3a: secionar, responder e checar ao mesmo tempo (centavos)");
+        Padroes.paralelo();
+
+        passo("a08p - passo 3b: avaliador-otimizador (centavos)");
+        Padroes.avaliador();
+
+        passo("a08p - passo 4: os dois lado a lado, 3 rodadas de cada (~US$ 0,15)");
+        Comparar.executar();
+
+        // ===== Lab a09p — O mesmo agente, agora com o Agent SDK =====
+        // Precisa do `claude` (Claude Code CLI) no PATH: o SDK o abre como subprocesso. Sonnet 5 por padrão
+        // (a09p.modelo troca); cada passo custa alguns centavos.
+        passo("a09p - passo 1: o agente sem loop (~US$ 0,03)");
+        Sdk.executar();
+
+        passo("a09p - passo 2: o agente é o objeto de opções (a09p.system, a09p.teto... mudam uma coisa por vez)");
+        Opcoes.executar();
+
+        passo("a09p - passo 3: o hook no lugar do if (a09p.limite=5000 deixa o cancelamento passar)");
+        Hooks.executar();
+
+        passo("a09p - passo 4: sessão retomada com resume");
+        br.com.ntconsult.claude.labs.a09p.Sessao.executar();
 
         // ===== Lab a10p — A mesma tarefa pela API e pelo Claude Code =====
         // Passo 1 usa a chave da API; passos 2 a 4 abrem o `claude` (login desta máquina) dentro de
         // claude-code/a10p. Modelo: a10p.modelo (padrão Haiku 4.5). Tudo somado, uns US$ 0,15.
-//        passo("a10p - passo 1a: o pedido da API, inteiro (não envia nada)");
-//        Api.simular();
-//
-//        passo("a10p - passo 1b: a pergunta sem contexto (centavos)");
-//        Api.executar(false);
+        passo("a10p - passo 1a: o pedido da API, inteiro (não envia nada)");
+        Api.simular();
 
-//        passo("a10p - passo 1c: a mesma pergunta com o notas.json colado (centavos)");
-//        Api.executar(true);
+        passo("a10p - passo 1b: a pergunta sem contexto (centavos)");
+        Api.executar(false);
 
-//        passo("a10p - passo 2: a mesma pergunta pelo Claude Code, com e sem o CLAUDE.md");
-//        Contexto.executar();
+        passo("a10p - passo 1b: a pergunta sem contexto (centavos)");
+        Api.executar(false);
 
-//        passo("a10p - passo 3: skill e command com o mesmo nome");
-//        Homonimos.executar();
+        passo("a10p - passo 1c: a mesma pergunta com o notas.json colado (centavos)");
+        Api.executar(true);
+
+        passo("a10p - passo 2: a mesma pergunta pelo Claude Code, com e sem o CLAUDE.md");
+        Contexto.executar();
+
+        passo("a10p - passo 3: skill e command com o mesmo nome");
+        Homonimos.executar();
 
         passo("a10p - passo 4: sessão nova, auto memory e resume (escreve na auto memory do repositório!)");
         br.com.ntconsult.claude.labs.a10p.Sessao.executar();
