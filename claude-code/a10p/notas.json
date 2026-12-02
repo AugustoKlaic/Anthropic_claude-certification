@@ -1,0 +1,11 @@
+{
+  "notas": [
+    { "numero": "1043", "cliente_id": "C-31007", "valor": 1250, "status": "rejeitada", "codigo": "4102" },
+    { "numero": "1044", "cliente_id": "C-31007", "valor": 1250, "status": "emitida" },
+    { "numero": "1051", "cliente_id": "C-20417", "valor": 89.9, "status": "rejeitada", "codigo": "5501" }
+  ],
+  "codigos": {
+    "4102": "CFOP incompatível com destinatário de outro estado",
+    "5501": "Inscrição estadual do destinatário inválida"
+  }
+}

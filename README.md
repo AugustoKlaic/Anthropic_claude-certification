@@ -13,7 +13,8 @@ Tradução para Java dos labs do centro de estudos Anthropic (originais em TypeS
 | `a07p` | Contexto é recurso escasso | traduzido |
 | `a08p` | Workflow ou agente: a mesma fila das duas formas | traduzido |
 | `a09p` | O mesmo agente, agora com o Agent SDK | traduzido (com ressalvas, veja a seção) |
-| `a10p` … `a12p` | | a traduzir |
+| `a10p` | A mesma tarefa pela API e pelo Claude Code | traduzido (gasta chave nos 4 passos, veja a seção) |
+| `a11p` … `a12p` | | a traduzir |
 
 ## Estrutura
 
@@ -35,7 +36,8 @@ Um projeto Gradle simples (Groovy, `build.gradle`), com um único módulo e uma 
     │       ├── a06p/                  # Faturei, Servidor (MCP), Cliente
     │       ├── a07p/                  # Faturei, Loop, Crescer, Poda, Compactar, Isolar
     │       ├── a08p/                  # Triagem, Faturei, Medir, Workflow, Agente, Padroes, Comparar
-    │       └── a09p/                  # Faturei, Servidor, Agente, Mostrar, Sdk, Opcoes, Hooks, Sessao
+    │       ├── a09p/                  # Faturei, Servidor, Agente, Mostrar, Sdk, Opcoes, Hooks, Sessao
+    │       └── a10p/                  # Api, Cli, Contexto, Homonimos, Sessao
     └── resources
         ├── config.properties          # SUA chave e as opções dos labs
         └── labs/                      # arquivos de apoio de cada lab
@@ -51,6 +53,11 @@ Fora do `src`, a pasta `claude-code/` guarda o que o **Claude Code** lê (não �
 claude-code/a06p
 ├── .mcp.json                          # pluga o servidor MCP no Claude Code (passo 2)
 └── skill/.claude/skills/faturei-notas # a Skill (passo 3): SKILL.md, rejeicoes.md, scripts/Consultar.java
+
+claude-code/a10p                       # o "repositório do Faturei em miniatura" onde o claude roda (a10p)
+├── CLAUDE.md                          # o formato obrigatório da resposta
+├── notas.json                         # 3 notas e a tabela de códigos
+└── .claude/                           # settings.json, rules/valores.md, skills/rejeicao, commands/rejeicao.md
 ```
 
 ## Como usar
@@ -99,6 +106,7 @@ Cada passo faz chamadas reais e cobradas na API (exceto `count_tokens`, que é g
 | `a09p.embutidas` / `a09p.disco` / `a09p.conectores` | a09p | passo 2: `true` devolve as tools do Claude Code / lê CLAUDE.md e hooks do repositório / deixa entrar os conectores do claude.ai |
 | `a09p.teto` / `a09p.orcamento` | a09p | passo 2: `maxTurns` (padrão 6) e `maxBudgetUsd` (ex.: `0.01`) |
 | `a09p.limite` | a09p | passo 3: valor em reais acima do qual o hook barra o cancelamento (padrão 1000; `5000` deixa passar) |
+| `a10p.modelo` | a10p | modelo do passo 1 (API) e dos passos 2 a 4 (`claude -p`); padrão `claude-haiku-4-5-20251001` |
 
 ## Labs
 
@@ -294,6 +302,29 @@ Pontos de atenção:
 - `settingSources` vazio **não é** "nada entra": política gerenciada, o `~/.claude.json` global e a memória automática passam por fora dele.
 - O lab não hospeda nada (subprocesso, `SessionStore`, sandbox, Managed Agents são conversa da camada 5) e não usa subagente.
 
+### a10p — A mesma tarefa pela API e pelo Claude Code
+
+A pergunta é sempre "Por que a nota 1043 foi rejeitada?". O que muda é por onde ela entra, e o lab mede o que cada superfície acrescenta **antes** de o modelo ler a frase. O projeto de teste está em `claude-code/a10p` (CLAUDE.md, `rules/valores.md` com `paths`, settings, e a skill e o command `rejeicao`, de propósito com o mesmo nome).
+
+| Passo | Classe | O que faz |
+|---|---|---|
+| 1a | `Api.simular()` | imprime o pedido inteiro da API (187 caracteres, todos seus) sem enviar nada |
+| 1b / 1c | `Api.executar(false/true)` | manda o pedido sem contexto e depois com o `notas.json` dentro de `<dados_faturei>`. Compare os dois `usage` |
+| 2 | `Contexto.executar()` | `claude -p` na pasta do projeto, e de novo com `--setting-sources user`: some o CLAUDE.md, some o formato |
+| 3 | `Homonimos.executar()` | `/rejeicao 1051` com skill e command (a skill vence); depois a pasta da skill é renomeada, o command responde, e ela volta (`finally`) |
+| 4 | `Sessao.executar()` | grava um fato, abre sessão nova (ele sabe: auto memory), desliga a auto memory (sessão vazia) e retoma por `--resume <id>` (a conversa volta) |
+
+`Cli.java` é o `claude -p` por `ProcessBuilder`, sempre dentro de `claude-code/a10p` (a pasta decide quais instruções entram) e com o stdin fechado, que é o `< /dev/null` do original.
+
+Diferenças em relação ao TypeScript:
+- **Os passos 2 a 4 usam a chave do `config.properties`**, não o login do Claude Code: o `claude` desta máquina não estava logado ("Not logged in"). A chave vai para o subprocesso em `ANTHROPIC_API_KEY`, e o custo cai na mesma conta dos outros labs.
+- **O passo 4 não apaga a auto memory.** O original mandava `rm` no `MEMORY.md`. Aqui o passo só **lista** o que foi escrito na pasta de memória do repositório (`~/.claude/projects/<repositório>/memory`) e roda a "sessão vazia" com `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, só para esse processo. Essa pasta é a mesma que o Claude Code usa para este repositório, então apagar é com você: **apague no fim os arquivos que o passo apontar.**
+- **O passo 3 renomeia a pasta da skill pelo código** (`Files.move`), com o `finally` devolvendo. Se o processo for morto no meio, o próximo run devolve a pasta `_rejeicao_off`.
+
+Pontos de atenção:
+- **O passo 1 foi conferido sem custo** (o JSON impresso é idêntico ao do original, 187 caracteres) e o `Cli` foi testado com uma chamada mínima. O resto não foi rodado de ponta a ponta: as saídas do original são de `claude 2.1.278`, e aqui o CLI é o 2.1.332. Confira o formato de `--output-format json` (o passo 4 aceita objeto ou lista) e o comportamento da auto memory.
+- Custo do original para tudo: abaixo de US$ 0,15 no Haiku 4.5.
+
 ## Próximos labs
 
-Crie o pacote `labs/a10p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a10p/`, as opções novas no `config.properties` (prefixo `a10p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
+Crie o pacote `labs/a11p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a11p/`, as opções novas no `config.properties` (prefixo `a11p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
