@@ -26,6 +26,14 @@ dependencies {
     // Usado em: a06p.
     implementation 'io.modelcontextprotocol.sdk:mcp:2.0.1'
 
+    // Claude Agent SDK para Java. A Anthropic só publica o Agent SDK em TypeScript e Python; este é um SDK da
+    // comunidade (Mark Pollack, Apache 2.0) que faz o mesmo que os oficiais: abre o `claude` (Claude Code CLI)
+    // como subprocesso e conversa com ele por stream-json. Dá query/sessão, hooks (PreToolUse/PostToolUse),
+    // opções (maxTurns, maxBudgetUsd, resume...) e servidor MCP externo. Exige o `claude` instalado no PATH.
+    // Limite desta versão: servidor MCP "em processo" não executa tools, por isso o a09p usa stdio.
+    // Usado em: a09p.
+    implementation 'io.github.markpollack:claude-code-sdk:1.8.0'
+
     // Jackson: ler e escrever JSON (pedido.json, notas.json, settings.json, saída das tools).
     // É o JSON.parse/stringify do Java. O SDK da Anthropic já usa Jackson por baixo.
     // Usado em: a02p em diante.

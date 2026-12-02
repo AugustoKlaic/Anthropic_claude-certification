@@ -12,7 +12,8 @@ Tradução para Java dos labs do centro de estudos Anthropic (originais em TypeS
 | `a06p` | MCP, Skills e tools: quando usar o quê | traduzido |
 | `a07p` | Contexto é recurso escasso | traduzido |
 | `a08p` | Workflow ou agente: a mesma fila das duas formas | traduzido |
-| `a09p` … `a12p` | | a traduzir |
+| `a09p` | O mesmo agente, agora com o Agent SDK | traduzido (com ressalvas, veja a seção) |
+| `a10p` … `a12p` | | a traduzir |
 
 ## Estrutura
 
@@ -33,7 +34,8 @@ Um projeto Gradle simples (Groovy, `build.gradle`), com um único módulo e uma 
     │       ├── a05p/                  # Faturei, Loop, LoopNaMao, Paralelas, Quebrar, Aprovacao
     │       ├── a06p/                  # Faturei, Servidor (MCP), Cliente
     │       ├── a07p/                  # Faturei, Loop, Crescer, Poda, Compactar, Isolar
-    │       └── a08p/                  # Triagem, Faturei, Medir, Workflow, Agente, Padroes, Comparar
+    │       ├── a08p/                  # Triagem, Faturei, Medir, Workflow, Agente, Padroes, Comparar
+    │       └── a09p/                  # Faturei, Servidor, Agente, Mostrar, Sdk, Opcoes, Hooks, Sessao
     └── resources
         ├── config.properties          # SUA chave e as opções dos labs
         └── labs/                      # arquivos de apoio de cada lab
@@ -92,6 +94,11 @@ Cada passo faz chamadas reais e cobradas na API (exceto `count_tokens`, que é g
 | `a08p.modelo` | a08p | modelo dos quatro passos (padrão `claude-haiku-4-5-20251001`; `claude-sonnet-5` e `claude-opus-5` estão na tabela de preço, outro modelo faz o custo sair `NaN`) |
 | `a08p.teto` | a08p | passo 2: teto de voltas do agente por ticket (padrão 6) |
 | `a08p.repetir` | a08p | passo 4: rodadas de cada arquitetura (padrão 3) |
+| `a09p.modelo` | a09p | modelo dos quatro passos (padrão `claude-sonnet-5`; `claude-haiku-4-5-20251001` é mais barato) |
+| `a09p.system` | a09p | passo 2: `nada`, `nosso` (padrão) ou `preset` |
+| `a09p.embutidas` / `a09p.disco` / `a09p.conectores` | a09p | passo 2: `true` devolve as tools do Claude Code / lê CLAUDE.md e hooks do repositório / deixa entrar os conectores do claude.ai |
+| `a09p.teto` / `a09p.orcamento` | a09p | passo 2: `maxTurns` (padrão 6) e `maxBudgetUsd` (ex.: `0.01`) |
+| `a09p.limite` | a09p | passo 3: valor em reais acima do qual o hook barra o cancelamento (padrão 1000; `5000` deixa passar) |
 
 ## Labs
 
@@ -259,6 +266,34 @@ Pontos de atenção:
 - Nada disso é determinístico: o número de voltas do agente muda de rodada para rodada, e essa é a tese da aula. Referência do original (Haiku 4.5): workflow 5/10 com 20 chamadas, agente 6–7/10 com 18–19.
 - Os preços estão em `Medir.TABELA` (Haiku 4.5, Sonnet 5, Opus 5). Confira antes de rodar: a coluna de custo sai dali.
 
+### a09p — O mesmo agente, agora com o Agent SDK
+O agente de suporte do Faturei, com as **mesmas três tools da a05p**, sem o loop que escrevemos lá. O `Loop.java` da a05p tinha ~160 linhas; aqui o loop é um `for` sobre `sessao.messages()`, e o trabalho migra do encanamento para as **opções** (`Agente.base()`).
+
+**Este lab depende de um SDK que não é da Anthropic.** O Claude Agent SDK só existe oficialmente em TypeScript e Python. Para Java usei `io.github.markpollack:claude-code-sdk:1.8.0` (comunidade, Apache 2.0; o repositório `spring-ai-community` foi descontinuado e aponta para esse). Como os oficiais, ele **abre o `claude` como subprocesso** e fala stream-json com ele: cada campo de `CLIOptions` vira uma flag (`--max-turns`, `--allowedTools`, `--resume`...). Por isso o `claude` precisa estar instalado e no PATH. Foi escrito contra a versão 2.1.332 do CLI; o SDK declara ter sido verificado na 2.1.235/2.1.246.
+
+| Passo | Classe | O que faz |
+|---|---|---|
+| 1 | `Sdk.executar()` | a pergunta da a05p ("por que a nota 1043 foi rejeitada, e em que plano está o cliente dela?") sem loop nenhum |
+| 2 | `Opcoes.executar()` | uma chave do `config.properties` por campo (`a09p.system`, `a09p.embutidas`, `a09p.disco`, `a09p.teto`, `a09p.orcamento`, `a09p.conectores`). Rode duas vezes trocando uma coisa só |
+| 3 | `Hooks.executar()` | o `if` do cancelamento da a05p vira um `PreToolUse` (nota acima de `a09p.limite` não cancela) e um `PostToolUse` escreve o `auditoria.log` |
+| 4 | `Sessao.executar()` | segunda pergunta sem repetir o número da nota, só com `resume` e o `session_id` da primeira |
+
+Diferenças em relação ao TypeScript (leia antes de comparar com o README original):
+- **Servidor MCP em stdio, não "em processo".** O `createSdkMcpServer` do TS não tem equivalente que funcione: o `McpSdkServerConfig` do SDK Java existe, mas o `tools/call` dele devolve "not yet implemented". O `Servidor.java` sobe como processo à parte (mesmo `java` e mesmo classpath do programa, sem `copiarLibs`), como na a06p. O Claude vê as mesmas tools: `mcp__faturei__buscar_nota` etc.
+- **`system=nada` foi reproduzido à mão.** No TS, sem `systemPrompt` o SDK manda um prompt mínimo. O CLI puro, sem `--system-prompt`, usa o prompt completo do Claude Code. Então `nada` manda `--system-prompt ""` e `preset` não manda a flag (e acrescenta uma linha com `--append-system-prompt`).
+- **`settingSources` vazio e `strictMcpConfig` vão por `extraArg`.** O SDK Java só manda `--setting-sources` quando a lista não é vazia, e não tem campo para `--strict-mcp-config`. É o mesmo achado da primeira rodada do original: sem `strict-mcp-config`, os conectores MCP do claude.ai entram na mesa e o `init` mostra 11 tools em vez de 3.
+- **Permissão `DEFAULT`.** Sem dizer nada o SDK Java usa `bypassPermissions`; aqui só passa o que está em `allowedTools`.
+- **A chave da API** vem do `config.properties` e é repassada ao subprocesso por `env("ANTHROPIC_API_KEY", ...)`: o SDK só herda uma lista curta de variáveis. Sem ela o `claude` cairia no login da máquina.
+- **O `ResultMessage` é mais pobre**: não tem `stop_reason` nem `modelUsage` (a conta por modelo da árvore com subagentes). O passo 4 imprime o `usage` do agente principal no lugar.
+- **O `readOnlyHint` das tools** está no `Servidor` (`ToolAnnotations`), e é ele que deixa o Claude Code chamar as duas `buscar_nota` na mesma volta.
+
+Pontos de atenção:
+- **Nada do a09p foi rodado contra a API.** Foram conferidos sem custo: a compilação, o `Servidor` falando o protocolo MCP direto no stdin (as três tools, `isError` e a anotação `destructiveHint`) e a linha de comando exata que o SDK monta para o `claude` nos passos 1, 2 e 4. Hooks, `resume` e o fluxo de mensagens só se confirmam rodando.
+- O passo 3 barra a nota 1045 (R$ 1.250) porque o `PreToolUse` devolve `permissionDecision: deny` com um motivo escrito **para o modelo**: ele vira o `tool_result` e é por isso que o Claude não tenta de novo. O `auditoria.log` fica com as duas leituras e sem o cancelamento (`PostToolUse` só roda depois de uma tool que rodou). Apague o arquivo entre rodadas. Com `a09p.limite=5000` o cancelamento passa e o log ganha a terceira linha.
+- `a09p.teto=2` mostra o fim que não é sucesso: `subtype: error_max_turns`, sem campo `result`. O `catch` do passo 2 existe porque o SDK pode lançar depois de entregar o result de erro.
+- `settingSources` vazio **não é** "nada entra": política gerenciada, o `~/.claude.json` global e a memória automática passam por fora dele.
+- O lab não hospeda nada (subprocesso, `SessionStore`, sandbox, Managed Agents são conversa da camada 5) e não usa subagente.
+
 ## Próximos labs
 
-Crie o pacote `labs/a09p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a09p/`, as opções novas no `config.properties` (prefixo `a09p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
+Crie o pacote `labs/a10p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a10p/`, as opções novas no `config.properties` (prefixo `a10p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.

@@ -25,6 +25,10 @@ import br.com.ntconsult.claude.labs.a08p.Agente;
 import br.com.ntconsult.claude.labs.a08p.Comparar;
 import br.com.ntconsult.claude.labs.a08p.Padroes;
 import br.com.ntconsult.claude.labs.a08p.Workflow;
+import br.com.ntconsult.claude.labs.a09p.Hooks;
+import br.com.ntconsult.claude.labs.a09p.Opcoes;
+import br.com.ntconsult.claude.labs.a09p.Sdk;
+import br.com.ntconsult.claude.labs.a09p.Sessao;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -142,6 +146,21 @@ public class Main {
 
         passo("a08p - passo 4: os dois lado a lado, 3 rodadas de cada (~US$ 0,15)");
         Comparar.executar();
+
+        // ===== Lab a09p — O mesmo agente, agora com o Agent SDK =====
+        // Precisa do `claude` (Claude Code CLI) no PATH: o SDK o abre como subprocesso. Sonnet 5 por padrão
+        // (a09p.modelo troca); cada passo custa alguns centavos.
+        passo("a09p - passo 1: o agente sem loop (~US$ 0,03)");
+        Sdk.executar();
+
+        passo("a09p - passo 2: o agente é o objeto de opções (a09p.system, a09p.teto... mudam uma coisa por vez)");
+        Opcoes.executar();
+
+        passo("a09p - passo 3: o hook no lugar do if (a09p.limite=5000 deixa o cancelamento passar)");
+        Hooks.executar();
+
+        passo("a09p - passo 4: sessão retomada com resume");
+        Sessao.executar();
     }
 
     private static void passo(String titulo) {
