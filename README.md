@@ -14,7 +14,8 @@ Tradução para Java dos labs do centro de estudos Anthropic (originais em TypeS
 | `a08p` | Workflow ou agente: a mesma fila das duas formas | traduzido |
 | `a09p` | O mesmo agente, agora com o Agent SDK | traduzido (com ressalvas, veja a seção) |
 | `a10p` | A mesma tarefa pela API e pelo Claude Code | traduzido (gasta chave nos 4 passos, veja a seção) |
-| `a11p` … `a12p` | | a traduzir |
+| `a11p` | Pinar o modelo, versionar o prompt, suíte antes e depois | traduzido |
+| `a12p` | | a traduzir |
 
 ## Estrutura
 
@@ -37,14 +38,16 @@ Um projeto Gradle simples (Groovy, `build.gradle`), com um único módulo e uma 
     │       ├── a07p/                  # Faturei, Loop, Crescer, Poda, Compactar, Isolar
     │       ├── a08p/                  # Triagem, Faturei, Medir, Workflow, Agente, Padroes, Comparar
     │       ├── a09p/                  # Faturei, Servidor, Agente, Mostrar, Sdk, Opcoes, Hooks, Sessao
-    │       └── a10p/                  # Api, Cli, Contexto, Homonimos, Sessao
+    │       ├── a10p/                  # Api, Cli, Contexto, Homonimos, Sessao
+    │       └── a11p/                  # Faturei, Suite, Contar, Quebras, Decisao, Ciclo
     └── resources
         ├── config.properties          # SUA chave e as opções dos labs
         └── labs/                      # arquivos de apoio de cada lab
             ├── a01p/prompt.md
             ├── a02p/pedido.json
             ├── a03p/contexto.txt
-            └── a06p/rejeicoes.md
+            ├── a06p/rejeicoes.md
+            └── a11p/                  # config/modelo.json (o id do modelo mora aqui) e prompts/classificar.v1|v2.md
 ```
 
 Fora do `src`, a pasta `claude-code/` guarda o que o **Claude Code** lê (não é código Java do projeto):
@@ -106,6 +109,8 @@ Cada passo faz chamadas reais e cobradas na API (exceto `count_tokens`, que é g
 | `a09p.embutidas` / `a09p.disco` / `a09p.conectores` | a09p | passo 2: `true` devolve as tools do Claude Code / lê CLAUDE.md e hooks do repositório / deixa entrar os conectores do claude.ai |
 | `a09p.teto` / `a09p.orcamento` | a09p | passo 2: `maxTurns` (padrão 6) e `maxBudgetUsd` (ex.: `0.01`) |
 | `a09p.limite` | a09p | passo 3: valor em reais acima do qual o hook barra o cancelamento (padrão 1000; `5000` deixa passar) |
+| `a11p.candidato` | a11p | passo 3: modelo comparado com o pinado em `modelo.json` (padrão `claude-sonnet-5`; ex.: `claude-opus-5`) |
+| `a11p.prompt-versao` | a11p | passos 1 a 3: `v1` ou `v2` (em branco = a do `modelo.json`) |
 | `a10p.modelo` | a10p | modelo do passo 1 (API) e dos passos 2 a 4 (`claude -p`); padrão `claude-haiku-4-5-20251001` |
 
 ## Labs
@@ -325,6 +330,31 @@ Pontos de atenção:
 - **O passo 1 foi conferido sem custo** (o JSON impresso é idêntico ao do original, 187 caracteres) e o `Cli` foi testado com uma chamada mínima. O resto não foi rodado de ponta a ponta: as saídas do original são de `claude 2.1.278`, e aqui o CLI é o 2.1.332. Confira o formato de `--output-format json` (o passo 4 aceita objeto ou lista) e o comportamento da auto memory.
 - Custo do original para tudo: abaixo de US$ 0,15 no Haiku 4.5.
 
+### a11p — Pinar o modelo, versionar o prompt e rodar a suíte antes e depois
+
+O classificador de rejeição do Faturei está em produção no Haiku 4.5, e a troca de modelo é feita como **release**, não como aposta. O id do modelo **não está escrito no código**: `Faturei.java` lê `src/main/resources/labs/a11p/config/modelo.json` (com dono, data e motivo da troca), e os prompts `classificar.v1.md` e `v2.md` ficam versionados lado a lado.
+
+| Passo | Classe | O que faz |
+|---|---|---|
+| 1 | `Contar.executar()` | `count_tokens` (grátis) do mesmo prompt nos dois modelos: +165 tokens (+24,7%) e a conta do mês de 4 mil notas vai de US$ 2,68 para US$ 6,67 |
+| 2 | `Quebras.executar()` | `temperature`, `thinking` com `budget_tokens` e prefill do assistant: funcionam no Haiku 4.5 e devolvem 400 no Sonnet 5, com a mensagem real da API |
+| 3 | `Decisao.executar()` | a suíte de 12 notas rotuladas à mão nos dois modelos: acerto, chute, tokens, custo e tempo, contra o requisito (p95 < 3 s) |
+| 4 | `Ciclo.executar()` | `models.list`, o id pinado, o alias `claude-haiku-4-5` (resolve para o snapshot datado) e um id aposentado (404, igual a um typo) |
+
+`Suite.java` é a régua (correção por `codigo` e `categoria`, nunca pela frase), e `Faturei.java` guarda as 12 notas, o schema (`output_config.format`) e o pinado.
+
+Diferenças em relação ao TypeScript:
+- **O `modelo.json` e os prompts são resources**, lidos do classpath. No original eram arquivos ao lado do código. A ideia é a mesma: um lugar só, versionado.
+- **`a11p.candidato` e `a11p.prompt-versao`** substituem as variáveis de ambiente `CANDIDATO` e `PROMPT_VERSAO`. A variável `MODELO`, que sobrepunha o arquivo, não foi traduzida: em produção quem manda é o arquivo.
+- **A classe do passo 2 se chama `Quebras`** porque `Quebrar` já existe na a05p.
+- Não copiei `.claude/settings.json`, `.gitignore` e `.env.example` do original: são a camada 2 do desenho e nenhum passo usa. O `.gitignore` deste repositório já existe.
+- A mensagem de erro do SDK Java vem como `400: {json}`; `Suite.motivo` extrai o tipo e o texto.
+
+Pontos de atenção:
+- **Rodado contra a API em 02/12/2026**: os quatro passos (1, 2 e 4 batem com o original; 12/12 e 0/3 de chute nos dois modelos no passo 3). A lista do passo 4 é a da sua conta hoje, e já traz `claude-haiku-5-5`, `claude-sonnet-5-5` e `claude-opus-5-5`, que o original não tinha.
+- **A latência não é firme**, como o original avisa: nesta rodada o Sonnet 5 teve pior caso de **9,68 s** (REPROVA o requisito), contra 2,65 s no original. Custo e acerto não mudaram. Rode o passo 3 duas vezes antes de decidir por tempo.
+- O `max_tokens` de 512 do `modelo.json` foi dimensionado para o Haiku 4.5. Se o Sonnet 5 devolver `resposta não é JSON (stop_reason: max_tokens)`, é o thinking adaptativo comendo o teto: o conserto é uma linha no `modelo.json`.
+
 ## Próximos labs
 
-Crie o pacote `labs/a11p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a11p/`, as opções novas no `config.properties` (prefixo `a11p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
+Crie o pacote `labs/a12p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a12p/`, as opções novas no `config.properties` (prefixo `a12p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.

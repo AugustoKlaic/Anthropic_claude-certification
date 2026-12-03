@@ -1,0 +1,9 @@
+{
+  "_comentario": "O id do modelo mora aqui, num lugar só, versionado e revisado como código. Trocar de modelo é um diff de uma linha, com dono e data — não uma caçada por dez chamadas espalhadas.",
+  "modelo": "claude-haiku-4-5-20251001",
+  "maxTokens": 512,
+  "promptVersao": "v2",
+  "trocadoEm": "2026-09-20",
+  "trocadoPor": "lorenzo.garcia",
+  "motivo": "Escolhido na aula 3: latência e custo cabem no requisito de p95 < 3 s por nota."
+}

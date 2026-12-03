@@ -31,6 +31,10 @@ import br.com.ntconsult.claude.labs.a09p.Sdk;
 import br.com.ntconsult.claude.labs.a10p.Api;
 import br.com.ntconsult.claude.labs.a10p.Contexto;
 import br.com.ntconsult.claude.labs.a10p.Homonimos;
+import br.com.ntconsult.claude.labs.a11p.Ciclo;
+import br.com.ntconsult.claude.labs.a11p.Contar;
+import br.com.ntconsult.claude.labs.a11p.Decisao;
+import br.com.ntconsult.claude.labs.a11p.Quebras;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -187,6 +191,21 @@ public class Main {
 
         passo("a10p - passo 4: sessão nova, auto memory e resume (escreve na auto memory do repositório!)");
         br.com.ntconsult.claude.labs.a10p.Sessao.executar();
+
+        // ===== Lab a11p — Pinar o modelo, versionar o prompt e rodar a suíte antes e depois =====
+        // Haiku 4.5 (o pinado em resources/labs/a11p/config/modelo.json) contra o candidato Sonnet 5.
+        // O passo 1 é grátis; só o passo 3 custa de verdade (uns US$ 0,05).
+        passo("a11p - passo 1: a mudança que não dá erro (contar tokens, grátis)");
+        Contar.executar();
+
+        passo("a11p - passo 2: as três quebras barulhentas (centavos)");
+        Quebras.executar();
+
+        passo("a11p - passo 3: a suíte antes e depois (~US$ 0,05; a11p.candidato troca o modelo)");
+        Decisao.executar();
+
+        passo("a11p - passo 4: o ciclo de vida, perguntado à API (grátis)");
+        Ciclo.executar();
     }
 
     private static void passo(String titulo) {
