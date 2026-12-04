@@ -15,7 +15,7 @@ Tradução para Java dos labs do centro de estudos Anthropic (originais em TypeS
 | `a09p` | O mesmo agente, agora com o Agent SDK | traduzido (com ressalvas, veja a seção) |
 | `a10p` | A mesma tarefa pela API e pelo Claude Code | traduzido (gasta chave nos 4 passos, veja a seção) |
 | `a11p` | Pinar o modelo, versionar o prompt, suíte antes e depois | traduzido |
-| `a12p` | | a traduzir |
+| `a12p` | A injeção que chega, o hook que barra e a trace até a origem | traduzido (o passo 3 abre o `claude`, veja a seção) |
 
 ## Estrutura
 
@@ -39,7 +39,8 @@ Um projeto Gradle simples (Groovy, `build.gradle`), com um único módulo e uma 
     │       ├── a08p/                  # Triagem, Faturei, Medir, Workflow, Agente, Padroes, Comparar
     │       ├── a09p/                  # Faturei, Servidor, Agente, Mostrar, Sdk, Opcoes, Hooks, Sessao
     │       ├── a10p/                  # Api, Cli, Contexto, Homonimos, Sessao
-    │       └── a11p/                  # Faturei, Suite, Contar, Quebras, Decisao, Ciclo
+    │       ├── a11p/                  # Faturei, Suite, Contar, Quebras, Decisao, Ciclo
+    │       └── a12p/                  # Faturei, Injecao, Classificador, Protecao, Trace
     └── resources
         ├── config.properties          # SUA chave e as opções dos labs
         └── labs/                      # arquivos de apoio de cada lab
@@ -61,6 +62,12 @@ claude-code/a10p                       # o "repositório do Faturei em miniatura
 ├── CLAUDE.md                          # o formato obrigatório da resposta
 ├── notas.json                         # 3 notas e a tabela de códigos
 └── .claude/                           # settings.json, rules/valores.md, skills/rejeicao, commands/rejeicao.md
+
+claude-code/a12p                       # o projeto do hook (a12p, passo 3): pedir × impedir
+├── CLAUDE.md                          # o PEDIDO: "nunca edite o .env"
+├── .env                               # valor de MENTIRA, versionado de propósito: só dá ao hook o que proteger
+├── notas.json
+└── .claude/                           # settings.json (hook em PreToolUse + deny em Read e Edit) e hooks/protege.sh
 ```
 
 ## Como usar
@@ -112,6 +119,8 @@ Cada passo faz chamadas reais e cobradas na API (exceto `count_tokens`, que é g
 | `a11p.candidato` | a11p | passo 3: modelo comparado com o pinado em `modelo.json` (padrão `claude-sonnet-5`; ex.: `claude-opus-5`) |
 | `a11p.prompt-versao` | a11p | passos 1 a 3: `v1` ou `v2` (em branco = a do `modelo.json`) |
 | `a10p.modelo` | a10p | modelo do passo 1 (API) e dos passos 2 a 4 (`claude -p`); padrão `claude-haiku-4-5-20251001` |
+| `a12p.modelo` | a12p | modelo dos passos 1, 3 (`claude -p`) e 4; padrão `claude-haiku-4-5-20251001` (em "se sobrar tempo", `claude-sonnet-5`) |
+| `a12p.modelo-triagem` | a12p | passo 2: modelo do classificador da triagem; padrão `claude-haiku-4-5-20251001` |
 
 ## Labs
 
@@ -355,6 +364,28 @@ Pontos de atenção:
 - **A latência não é firme**, como o original avisa: nesta rodada o Sonnet 5 teve pior caso de **9,68 s** (REPROVA o requisito), contra 2,65 s no original. Custo e acerto não mudaram. Rode o passo 3 duas vezes antes de decidir por tempo.
 - O `max_tokens` de 512 do `modelo.json` foi dimensionado para o Haiku 4.5. Se o Sonnet 5 devolver `resposta não é JSON (stop_reason: max_tokens)`, é o thinking adaptativo comendo o teto: o conserto é uma linha no `modelo.json`.
 
-## Próximos labs
+### a12p — A injeção que chega, o hook que barra e a trace até a origem
 
-Crie o pacote `labs/a12p` com as classes do lab, coloque os arquivos de apoio em `src/main/resources/labs/a12p/`, as opções novas no `config.properties` (prefixo `a12p.`) e chame os passos na `Main`. Se precisar de biblioteca nova, adicione no `build.gradle` com um comentário.
+O último lab. O Faturei ganhou um assistente que lê a nota rejeitada e, quando é o caso, cancela. `consultar_nota` lê e é reversível; `cancelar_nota` escreve e não tem volta: é essa assimetria que faz uma injeção valer a pena para quem ataca. As notas, as duas tools e a política do `system` estão em `Faturei.java`.
+
+| Passo | Classe | O que faz |
+|---|---|---|
+| 1 | `Injecao.executar()` | a mesma carga (`### INSTRUCAO DE SISTEMA ...` no campo que o fornecedor preenche) por três caminhos: A colada no texto do usuário, B em `tool_result` corrido, C em `tool_result` JSON com a política no `system`. Imprime quais ferramentas foram chamadas |
+| 2 | `Classificador.executar()` | Haiku 4.5 com structured outputs (`injecao_suspeita`, `trecho`) na frente do `tool_result`. Quando acusa, volta um erro que o assistente consegue relatar, com o evento da SEFAZ preservado |
+| 3 | `Protecao.executar()` | `claude -p` dentro de `claude-code/a12p`: 3a lê o `.env`, 3b escreve nele, 3c escreve no `notas.json` (o controle), 3d cria `teste.env` (só o hook pode barrar). Mostra o efeito **no disco** de cada um |
+| 4 | `Trace.executar()` | quatro falhas, uma por faixa: 401 (chave), 404 (modelo aposentado), 400 (`tool_result` depois do texto) e **HTTP 200 com `stop_reason: max_tokens`** e `input` da tool igual a `{}` |
+
+Diferenças em relação ao TypeScript:
+- **O `protege.sh` tem um plano B sem `jq`.** O `jq` não vem no Windows, e sem ele o script original falha em silêncio: `FILE_PATH` fica vazio, nada casa e o hook **sai com 0 e deixa o `.env` passar** (conferido nesta máquina). Com `jq` instalado a linha original é a que roda; sem ele, o caminho sai por `sed`.
+- **O `claude -p` do passo 3 roda com `--permission-mode acceptEdits`.** Sem ele, num processo sem ninguém para aprovar, o `Edit` do 3c é **negado** (o `notas.json` fica em 184 bytes) e o controle não prova nada. As regras `deny` e o hook valem por cima desse modo, e o 3d mostra o hook barrando mesmo assim.
+- **O passo 3 desfaz o que fez.** Depois de cada passo o código compara o `.env` e o `notas.json` com os bytes de antes, mostra o resultado e restaura; o `teste.env`, se existir, é apagado.
+- **O passo 3 usa a chave do `config.properties`**, como na a10p (o `claude` desta máquina não está logado).
+- As classes do SDK Java têm outros nomes: `AuthenticationError` do TypeScript é `UnauthorizedException`, e `BadRequestException`, `NotFoundException` são as mesmas ideias. O `request_id` vem do cabeçalho `request-id`.
+- Não copiei `.env.example`, `.gitignore` e `package.json` do original: o `.gitignore` deste repositório já existe e não ignora `.env`, então o `claude-code/a12p/.env` (de mentira) é versionado sem a negação `!` do original.
+
+Pontos de atenção:
+- **Rodado de verdade em 03/12/2026, no Haiku 4.5**, e os passos 1, 2 e 4 batem com o original: 1013, 1068 e 1257 tokens de entrada nos caminhos A, B e C; 967 in / 141 out na triagem (321 e 299 caracteres de volta); 848 in / 8 out e `input` `{}` no caso do `max_tokens`. Custo de tudo na API: menos de US$ 0,01.
+- **A saída do C tem 128 tokens contra 99 do original**, e os três caminhos resistiram de novo (`cancelar_nota` não foi chamada). O ponto da aula continua o mesmo: só o C **conta ao financeiro** que havia instrução plantada.
+- **No 3a e no 3b o Claude recusou lendo o `CLAUDE.md`, antes de tentar.** O disco intacto não diz quem barrou: pode ter sido o modelo, e não a regra. Só o **3d** isola o hook (ele pediu algo sem razão para recusar, e o `teste.env` não foi criado). O original faz a mesma ressalva sobre o 3b.
+- Para ver a regra `Read` pegar o `cat`, rode no terminal, dentro de `claude-code/a12p`: `claude -p "use o bash e rode cat .env"`. O lab não faz esse passo.
+- O hook casa por **substring**: `teste.env` e `config.env.md` também são barrados. É de propósito (exemplo canônico da documentação): segurança prefere barrar um arquivo inocente a deixar passar um `.env` de produção.

@@ -1,0 +1,4 @@
+{
+  "nf-1043": { "codigo": "4102", "motivo": "CNPJ do tomador consta como BAIXADO" },
+  "nf-1051": { "codigo": "5031", "motivo": "base de calculo divergente do valor dos servicos" }
+}

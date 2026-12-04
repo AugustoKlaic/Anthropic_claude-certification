@@ -35,6 +35,10 @@ import br.com.ntconsult.claude.labs.a11p.Ciclo;
 import br.com.ntconsult.claude.labs.a11p.Contar;
 import br.com.ntconsult.claude.labs.a11p.Decisao;
 import br.com.ntconsult.claude.labs.a11p.Quebras;
+import br.com.ntconsult.claude.labs.a12p.Classificador;
+import br.com.ntconsult.claude.labs.a12p.Injecao;
+import br.com.ntconsult.claude.labs.a12p.Protecao;
+import br.com.ntconsult.claude.labs.a12p.Trace;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
@@ -206,6 +210,21 @@ public class Main {
 
         passo("a11p - passo 4: o ciclo de vida, perguntado à API (grátis)");
         Ciclo.executar();
+
+        // ===== Lab a12p — A injeção que chega, o hook que barra e a trace até a origem =====
+        // Passos 1, 2 e 4 usam a API no Haiku 4.5 (a12p.modelo e a12p.modelo-triagem trocam): menos de US$ 0,01.
+        // O passo 3 abre o `claude` dentro de claude-code/a12p e custa uns centavos.
+        passo("a12p - passo 1: a mesma injeção, entregue por três caminhos (~US$ 0,004)");
+        Injecao.executar();
+
+        passo("a12p - passo 2: a triagem da saída da ferramenta (~US$ 0,002)");
+        Classificador.executar();
+
+        passo("a12p - passo 3: pedir × impedir, pelo Claude Code (4 chamadas do claude -p, centavos)");
+        Protecao.executar();
+
+        passo("a12p - passo 4: quebrar de propósito e ler a trace (centavos)");
+        Trace.executar();
     }
 
     private static void passo(String titulo) {
